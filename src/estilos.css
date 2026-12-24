@@ -41,11 +41,13 @@ h2 { font-size: clamp(2.1rem, 5.6vw, 5.25rem); }
 .boton:hover { clip-path: polygon(0 0, 100% 0, 100% 100%, 0 100%); }
 .boton:focus-visible { outline-offset: -5px; outline-color: var(--tinta); }
 
-/* ---------- salida ---------- */
-.salida { position: fixed; inset: 0; z-index: 50; display: grid; place-items: center; background: var(--negro); transition: opacity .55s ease .1s; }
-.semaforo { display: flex; gap: clamp(.6rem, 2vw, 1.25rem); }
-.semaforo i { width: clamp(2.4rem, 7vw, 4.5rem); aspect-ratio: 1; border-radius: 50%; background: #111823; transition: background-color .08s, box-shadow .08s; }
-.semaforo i.on { background: var(--celeste); box-shadow: 0 0 3.5rem rgb(0 198 255 / .5); }
+/* ---------- entrada ---------- */
+.salida { position: fixed; inset: 0; z-index: 50; background: var(--celeste); transition: opacity .3s; }
+.salida.abierta { background: none; }
+.salida svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.salida-telon { fill: var(--celeste); }
+.salida-tinta { fill: var(--tinta); }
+.salida-logo path { fill: none; stroke: var(--tinta); stroke-miterlimit: 12; }
 body:not(.cargando) .salida { opacity: 0; pointer-events: none; }
 
 #lienzo { position: fixed; inset: 0; z-index: 0; width: 100%; height: 100lvh; pointer-events: none; }
@@ -56,7 +58,8 @@ main, footer { position: relative; z-index: 1; }
 .barra { position: fixed; z-index: 20; inset: 0 0 auto; display: flex; justify-content: space-between; align-items: center; padding: 1rem var(--lado); pointer-events: none; transition: transform .35s ease; }
 .barra.escondida:not(:focus-within) { transform: translateY(-110%); }
 .barra a { pointer-events: auto; text-decoration: none; transition: color .2s; }
-.marca { font: 900 1.9rem/1 var(--titulo); font-stretch: 140%; letter-spacing: -.04em; color: var(--celeste); transform: skewX(-8deg); padding: .4rem 0; }
+.marca { color: var(--celeste); padding: .6rem 0; }
+.marca svg { display: block; height: 1.55rem; width: auto; fill: currentColor; }
 .barra nav { display: flex; gap: clamp(1rem, 2.4vw, 2.25rem); font-weight: 500; }
 .barra nav a { padding: .7rem 0; }
 .barra nav a:hover { text-decoration: underline; }

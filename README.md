@@ -20,6 +20,8 @@ npm run deploy   # publica dist/ en la rama gh-pages
 - Textos y secciones: `index.html`
 - Colores del casco por proyecto: `src/datos.ts`
 - Efecto, líneas del fondo y casco 3D: `src/escena.ts`
+- Entrada con el logo: `src/entrada.ts`
+- Dibujo del logo KH: `src/logo.ts`, y después `npm run logo` para rehacer el icono y la marca de la barra
 - Cursor: `src/cursor.ts`
 - Barra de scroll: `src/riel.ts`
 - Estilos: `src/estilos.css`

@@ -6,6 +6,7 @@ import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import Lenis from 'lenis';
 import { esClaro, tramosClaros } from './claros';
 import { iniciarCursor } from './cursor';
+import { iniciarEntrada } from './entrada';
 import { Escena } from './escena';
 import { iniciarRiel } from './riel';
 import { PINTURAS } from './datos';
@@ -19,7 +20,7 @@ const raiz = document.body;
 const lienzo = $<HTMLCanvasElement>('#lienzo');
 const portada = $<HTMLElement>('#portada');
 const taller = $<HTMLElement>('#taller');
-const luces = [...document.querySelectorAll<HTMLElement>('.semaforo i')];
+const entrada = iniciarEntrada($<HTMLElement>('#salida'), reducido);
 
 /* ---------- desplazamiento ---------- */
 let lenis: Lenis | null = null;
@@ -45,14 +46,11 @@ try { escena = new Escena(lienzo, { tactil, reducido }); } catch { escena = null
 const espera = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
 
 async function arrancar() {
-  const inicio = performance.now();
   lenis?.stop();
-  let encendidas = 0;
-  const encender = (n: number) => { while (encendidas < n) luces[encendidas++].classList.add('on'); };
   try {
     if (!escena) throw new Error('Sin WebGL');
     await Promise.all([
-      escena.cargar(import.meta.env.BASE_URL, PINTURAS[0].pintura, (v) => encender(Math.floor(v * 4))),
+      escena.cargar(import.meta.env.BASE_URL, PINTURAS[0].pintura, (v) => entrada.avance(v * .96)),
       document.fonts.load('900 80px "Anybody Variable"').catch(() => undefined),
     ]);
     raiz.classList.add('con-escena');
@@ -61,18 +59,19 @@ async function arrancar() {
     escena = null;
     raiz.classList.add('sin-escena');
   }
-  // Como en una salida: cinco luces, una pausa y se apagan.
-  if (!reducido) {
-    for (let i = encendidas; i < 5; i++) { encender(i + 1); await espera(130); }
-    await espera(Math.max(260, 1100 - (performance.now() - inicio)));
-  }
+  entrada.avance(1);
+  await Promise.race([entrada.escrita, espera(2500)]);
   if (escena) { escena.cascoPuesto(); montarEscena(escena); }
-  luces.forEach((l) => l.classList.remove('on'));
+  // Un respiro con el logo completo, mientras se dibujan los primeros cuadros de la portada.
+  await espera(reducido ? 0 : 160);
+  // El casco empieza a quitarse durante el acercamiento: al llegar ya asoma la cara.
+  await entrada.abrir(() => escena?.alturaCara ?? innerHeight * .4, () => {
+    if (!boton.matches('[aria-pressed="true"]')) escena?.ponerCasco(false, 1.7);
+  });
   raiz.classList.remove('cargando');
   lenis?.start();
   ScrollTrigger.refresh();
-  setTimeout(() => $('#salida').remove(), 700);
-  if (escena) setTimeout(() => { if (!boton.matches('[aria-pressed="true"]')) escena!.ponerCasco(false, 1.9); }, reducido ? 0 : 650);
+  setTimeout(() => $('#salida').remove(), 400);
 }
 
 const boton = $<HTMLButtonElement>('#casco');

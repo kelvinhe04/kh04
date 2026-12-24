@@ -320,7 +320,7 @@ export class Escena {
     this.armarMalla(lineas.scene);
     this.listo = true;
     this.medir();
-    // Compila y sube todo antes de apagar las luces, para que la entrada no se trabe.
+    // Compila y sube todo antes de abrir la entrada, para que no se trabe.
     this.dibujarCasco();
     this.dibujarMalla();
     avance(1);
@@ -366,6 +366,9 @@ export class Escena {
   }
 
   girar(yaw: number) { this.giro.meta = yaw; }
+
+  /** Altura de la cara en la pantalla. */
+  get alturaCara() { return this.cabeza.y; }
 
   /** Muestra u oculta el casco completo (entrada y botón). */
   ponerCasco(si: boolean, duracion = 1.4) {

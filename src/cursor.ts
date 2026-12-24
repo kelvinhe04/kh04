@@ -31,7 +31,7 @@ export function iniciarCursor(reducido: boolean) {
     const enTaller = !!el?.closest('.taller');
     girable = enTaller && !enlace && x > innerWidth * .42;
     const riel = el?.closest('.riel');
-    svg.dataset.tono = el?.closest('.panel-blanco, .en-pista, .contacto') ? 'claro' : enTaller ? 'taller' : 'oscuro';
+    svg.dataset.tono = el?.closest('.panel-blanco, .en-pista, .contacto, .salida') ? 'claro' : enTaller ? 'taller' : 'oscuro';
     svg.classList.toggle('en-boton', !!enlace?.classList.contains('boton'));
     svg.classList.toggle('en-riel', !!riel);
   };

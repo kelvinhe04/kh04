@@ -5,6 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
+    "logo": "node tools/logo.mjs",
     "build": "tsc && vite build",
     "preview": "vite preview",
     "deploy": "npm run build && node tools/deploy.mjs"

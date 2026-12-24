@@ -16,6 +16,11 @@ const ALTO_CASCO = 1.12;
 const MARGEN = 1.62;
 const FOV = 22;
 
+/* Un trazo automático: curva cuadrática que cruza la cabeza. */
+type Trazo = { t: number; dura: number; x: [number, number, number]; y: [number, number, number]; radio: number };
+const BANDAS = [-.36, .1, -.14, .33, -.02, -.27, .22];
+const entre = (a: number, b: number) => a + Math.random() * (b - a);
+
 const RUIDO = /* glsl */ `
   float azar(vec2 p){ p = fract(p*vec2(123.34, 456.21)); p += dot(p, p+45.32); return fract(p.x*p.y); }
   float suave(vec2 p){
@@ -27,31 +32,64 @@ const RUIDO = /* glsl */ `
 
 const VERT = /* glsl */ `varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0., 1.); }`;
 
+/* Trazo líquido. r: grosor que queda del trazo, g: su estela más lenta, ba: velocidad (miles de px/s). */
 const FRAG_RASTRO = /* glsl */ `
   precision highp float;
   varying vec2 vUv;
   uniform sampler2D tPrevio;
   uniform vec2 uRes, uA, uB, uPaso;
-  uniform float uRadio, uFuerza, uDecae;
+  uniform float uRadio, uFuerza, uDt, uT;
+  ${RUIDO}
   float segmento(vec2 p, vec2 a, vec2 b){
     vec2 pa = p-a, ba = b-a; float h = clamp(dot(pa,ba)/max(dot(ba,ba), 1e-4), 0., 1.); return length(pa-ba*h);
   }
+  float unir(float a, float b, float k){ float h = clamp(.5+.5*(a-b)/k, 0., 1.); return mix(b, a, h)+k*h*(1.-h); }
   void main(){
-    float c = texture2D(tPrevio, vUv).r;
-    float v = (texture2D(tPrevio, vUv+vec2(uPaso.x,0)).r + texture2D(tPrevio, vUv-vec2(uPaso.x,0)).r
-             + texture2D(tPrevio, vUv+vec2(0,uPaso.y)).r + texture2D(tPrevio, vUv-vec2(0,uPaso.y)).r)*.25;
-    float h = mix(c, v, .3)*uDecae;
     vec2 p = vec2(vUv.x, 1.-vUv.y)*uRes;
-    float d = segmento(p, uA, uB)/uRadio;
-    h = max(h, exp(-d*d*1.5)*uFuerza);
-    gl_FragColor = vec4(h, 0., 0., 1.);
+    vec2 q = p/uRadio*.62+vec2(uT*.35, -uT*.22);
+    float n = suave(q), nx = suave(q+vec2(.12, 0.))-n, ny = suave(q+vec2(0., .12))-n;
+    vec2 v = texture2D(tPrevio, vUv).ba*1000.+vec2(ny, -nx)*uRadio*7.;
+    vec2 o = (p-v*uDt)/uRes; o.y = 1.-o.y;
+    vec4 c = texture2D(tPrevio, o);
+    vec2 w = (texture2D(tPrevio, o+vec2(uPaso.x, 0.)).ba+texture2D(tPrevio, o-vec2(uPaso.x, 0.)).ba
+             +texture2D(tPrevio, o+vec2(0., uPaso.y)).ba+texture2D(tPrevio, o-vec2(0., uPaso.y)).ba)*.25;
+    vec2 vel = mix(c.ba, w, .25)*exp(-uDt*2.4);
+    float h = max(0., c.r-uDt*1.2), g = max(0., c.g-uDt*.62);
+    if (uFuerza > 0.) {
+      float d = segmento(p, uA, uB)/uRadio;
+      h = max(h, unir(h, uFuerza-d, .1)); g = max(g, uFuerza*1.05-d);
+      vec2 empuje = (uB-uA)/max(uDt, 1e-3)*.17;
+      empuje *= min(1., 420./max(length(empuje), 1.));
+      vel = mix(vel, empuje/1000., smoothstep(1.3, .2, d));
+    }
+    gl_FragColor = vec4(h, g, vel);
+  }
+`;
+
+/* Malla del casco: un frente baja dibujándola y lo de arriba se va borrando. */
+const VERT_MALLA = /* glsl */ `
+  uniform mat4 uLocal; varying float vS, vCara;
+  void main(){
+    vec4 l = uLocal*vec4(position, 1.); vS = (.6-l.y)/1.2;
+    vCara = normalize(normalMatrix*normal).z;
+    gl_Position = projectionMatrix*modelViewMatrix*vec4(position, 1.);
+  }
+`;
+const FRAG_MALLA = /* glsl */ `
+  precision highp float;
+  uniform float uFase, uQuieta; varying float vS, vCara;
+  void main(){
+    float edad = fract(uFase-vS*.8);
+    float a = pow(1.-edad, 2.1)+(1.-smoothstep(0., .035, edad))*.6;
+    a = mix(a, .42, uQuieta)*mix(.12, mix(.95, .5, smoothstep(.15, .8, vCara)), smoothstep(-.1, .12, vCara));
+    gl_FragColor = vec4(min(a, 1.));
   }
 `;
 
 const FRAG = /* glsl */ `
   precision highp float;
   varying vec2 vUv;
-  uniform sampler2D tFoto, tCasco, tRastro;
+  uniform sampler2D tFoto, tCasco, tRastro, tMalla;
   uniform vec2 uRes, uPar, uCabeza;
   uniform vec4 uFoto, uCuadro;
   uniform vec3 uFondo, uTinta;
@@ -70,7 +108,6 @@ const FRAG = /* glsl */ `
   void main(){
     vec2 p = vec2(vUv.x, 1.-vUv.y)*uRes;
     vec2 q = p/uEscala;
-    float rastro = texture2D(tRastro, vUv).r*(1.-uTaller);
     float base = terreno(q*2.1+vec2(uT*.018, -uT*.012));
     vec3 col = uFondo, persona = vec3(0.); float cuerpo = 0.;
     float lejos = length((p-uCabeza)*vec2(1., .82))/uRadio;
@@ -79,33 +116,40 @@ const FRAG = /* glsl */ `
       vec2 f = (p-uFoto.xy)/uFoto.zw-uPar*.011;
       vec4 foto = f.x > 0. && f.x < 1. && f.y > 0. && f.y < 1. ? texture2D(tFoto, vec2(f.x, 1.-f.y)) : vec4(0.);
       persona = foto.rgb; cuerpo = foto.a;
-      col += vec3(.004, .036, .066)*exp(-lejos*lejos*.42);
+      /* Luz celeste detrás de la cabeza: sobre ella se leen las líneas negras. */
+      float aro = 1.-smoothstep(.45, 1.75, lejos);
+      col = mix(col, vec3(.002, .21, .36), aro*aro*(3.-2.*aro));
     }
 
-    /* El cursor levanta el terreno: las curvas de nivel se aprietan a su alrededor. */
-    float altura = base + rastro*.85;
-    float fina = curvas(altura, 13., 1.25), gruesa = curvas(altura, 13./5., 1.9);
-    float tinta = (fina*.55+gruesa*.75)*mix(.2+rastro*.75, .3, uTaller);
-    col += uTinta*tinta;
+    /* Trazos: su forma y su estela también tiñen el fondo. */
+    vec4 r = texture2D(tRastro, vUv);
+    float aa = fwidth(r.r)+1e-4, ag = fwidth(r.g)+1e-4;
+    float trazo = smoothstep(.05-aa, .05+aa, r.r)*(1.-uTaller);
+    float estela = smoothstep(.05-ag, .05+ag, r.g)*(1.-uTaller);
+    float forzado = pow(uForzar, 1.5)*5.5-length(p-uCabeza)/uRadio+(base-.5)*.9;
+    float af = fwidth(forzado)+1e-4;
+    float puesto = uForzar > .001 ? smoothstep(.2-af, .2+af, forzado)*(1.-uTaller) : 0.;
+    float dentro = max(max(trazo, puesto), uTaller);
+    col = mix(col, col*.66+vec3(0., .012, .022), estela*(1.-puesto));
+    col = mix(col, col*.55+vec3(0., .012, .022), trazo*(1.-puesto));
+    col = mix(col, col*.4, puesto);
 
-    /* Máscara del casco */
-    float d = length(p-uCabeza)/uRadio;
-    float forzado = pow(uForzar, 1.5)*5.5-d+(base-.5)*.9;
-    float m = max(rastro+(base-.5)*.42, uForzar > .001 ? smoothstep(-.25, .85, forzado) : 0.);
-    float aa = fwidth(m)+1e-5;
-    float dentro = mix(smoothstep(.41-aa, .41+aa, m), 1., uTaller);
-    float filo = 1.-smoothstep(aa*.9, aa*2.1, abs(m-.41));
-    float eco = (1.-smoothstep(0., aa*1.3, abs(m-.335)))*.5+(1.-smoothstep(0., aa*1.3, abs(m-.27)))*.28;
-    filo *= 1.-uTaller; eco *= 1.-uTaller;
-
-    vec2 c = (p-uCuadro.xy)/uCuadro.zw; vec4 casco = vec4(0.);
-    if (c.x > 0. && c.x < 1. && c.y > 0. && c.y < 1.) casco = texture2D(tCasco, vec2(c.x, 1.-c.y));
-    vec3 solido = casco.a > .001 ? neutro(casco.rgb/casco.a) : vec3(0.);
-
-    col = mix(col, col*.6, dentro*(1.-uTaller));
+    float fina = curvas(base, 13., 1.25), gruesa = curvas(base, 13./5., 1.9);
+    col += uTinta*(fina*.55+gruesa*.75)*mix(.2, .3, uTaller);
     col = mix(col, persona, cuerpo);
+
+    vec2 c = (p-uCuadro.xy)/uCuadro.zw; vec4 casco = vec4(0.); float malla = 0.;
+    if (c.x > 0. && c.x < 1. && c.y > 0. && c.y < 1.) {
+      casco = texture2D(tCasco, vec2(c.x, 1.-c.y));
+      if (uTaller < .5) malla = texture2D(tMalla, vec2(c.x, 1.-c.y)).r;
+    }
+    /* Negra sobre la piel y la luz; sobre el pelo, que ya es negro, un reflejo tenue. */
+    float luz = dot(col, vec3(.2126, .7152, .0722));
+    float claro = smoothstep(.012, .06, luz);
+    col = mix(col, mix(vec3(.012, .13, .21), vec3(.002, .004, .008), claro), malla*mix(.4, 1., claro)*(1.-dentro));
+
+    vec3 solido = casco.a > .001 ? neutro(casco.rgb/casco.a) : vec3(0.);
     col = mix(col, solido, casco.a*dentro);
-    col = mix(col, uTinta, clamp(filo+eco, 0., 1.)*.95);
     gl_FragColor = vec4(aSrgb(col)+(azar(p+uT)-.5)/255., 1.);
   }
 `;
@@ -118,6 +162,10 @@ export class Escena {
   private plano = new THREE.Mesh(new THREE.PlaneGeometry(2, 2));
   private ortho = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
   private rtCasco: THREE.WebGLRenderTarget;
+  private rtMalla: THREE.WebGLRenderTarget;
+  private escenaMalla = new THREE.Scene();
+  private malla = new THREE.Group();
+  private mMalla: THREE.ShaderMaterial;
   private rastros: [THREE.WebGLRenderTarget, THREE.WebGLRenderTarget];
   private mRastro: THREE.ShaderMaterial;
   private mFinal: THREE.ShaderMaterial;
@@ -132,7 +180,17 @@ export class Escena {
   private lado = 1;
   private cabeza = new THREE.Vector2();
   private puntero = { x: 0, y: 0, ax: 0, ay: 0, dentro: false, ultimo: -1e9, nx: 0, ny: 0 };
-  private energia = 0;
+  private viva = -1e9;
+  private pendiente = 0;
+  private trazo: Trazo | null = null;
+  private descanso = .6;
+  private rafaga = 3;
+  private banda = 0;
+  private deIda = 1;
+  private altoPx = 1;
+  private pincel = 1;
+  private calidad = 1;
+  private ritmo = { suma: 0, n: 0 };
   private giro = { yaw: 0, pitch: 0, roll: 0, meta: 0, arrastre: 0, inercia: 0, pitchMeta: 0 };
   private arrastrando = false;
   private tiempo = 0;
@@ -145,6 +203,13 @@ export class Escena {
     this.renderer.autoClear = false;
     const half = { type: THREE.HalfFloatType, format: THREE.RGBAFormat };
     this.rtCasco = new THREE.WebGLRenderTarget(16, 16, { ...half, samples: 4 });
+    this.rtMalla = new THREE.WebGLRenderTarget(16, 16, { samples: 4 });
+    this.mMalla = new THREE.ShaderMaterial({
+      vertexShader: VERT_MALLA, fragmentShader: FRAG_MALLA, transparent: true, depthTest: false, depthWrite: false,
+      blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor,
+      uniforms: { uLocal: { value: new THREE.Matrix4() }, uFase: { value: 0 }, uQuieta: { value: op.reducido ? 1 : 0 } },
+    });
+    this.escenaMalla.add(this.malla);
     const rt = () => new THREE.WebGLRenderTarget(16, 16, { ...half, depthBuffer: false });
     this.rastros = [rt(), rt()];
     this.mRastro = new THREE.ShaderMaterial({
@@ -152,13 +217,13 @@ export class Escena {
       uniforms: {
         tPrevio: { value: null }, uRes: { value: new THREE.Vector2() }, uPaso: { value: new THREE.Vector2() },
         uA: { value: new THREE.Vector2() }, uB: { value: new THREE.Vector2() },
-        uRadio: { value: 100 }, uFuerza: { value: 0 }, uDecae: { value: 1 },
+        uRadio: { value: 100 }, uFuerza: { value: 0 }, uDt: { value: .016 }, uT: { value: 0 },
       },
     });
     this.mFinal = new THREE.ShaderMaterial({
       vertexShader: VERT, fragmentShader: FRAG, depthTest: false, depthWrite: false, toneMapped: false,
       uniforms: {
-        tFoto: { value: null }, tCasco: { value: this.rtCasco.texture }, tRastro: { value: null },
+        tFoto: { value: null }, tCasco: { value: this.rtCasco.texture }, tRastro: { value: null }, tMalla: { value: this.rtMalla.texture },
         uRes: { value: new THREE.Vector2() }, uPar: { value: new THREE.Vector2() }, uCabeza: { value: this.cabeza },
         uFoto: { value: new THREE.Vector4() }, uCuadro: { value: new THREE.Vector4() },
         uFondo: { value: new THREE.Color(FONDO) }, uTinta: { value: this.tinta },
@@ -218,12 +283,14 @@ export class Escena {
 
   async cargar(base: string, inicial: Pintura, avance: (v: number) => void) {
     this.fijarPintura(inicial);
-    const partes = [0, 0];
-    const suma = () => avance(partes[0] * .85 + partes[1] * .15);
+    const partes = [0, 0, 0];
+    const suma = () => avance(partes[0] * .8 + partes[1] * .1 + partes[2] * .1);
     const tex = new THREE.TextureLoader();
-    const [gltf, foto] = await Promise.all([
-      new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(`${base}modelos/casco.glb`, (e) => { partes[0] = Math.min(1, e.loaded / (e.total || 2_660_000)); suma(); }),
+    const lector = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
+    const [gltf, foto, lineas] = await Promise.all([
+      lector.loadAsync(`${base}modelos/casco.glb`, (e) => { partes[0] = Math.min(1, e.loaded / (e.total || 2_660_000)); suma(); }),
       tex.loadAsync(`${base}fotos/piloto.webp`).then((t) => { partes[1] = 1; suma(); return t; }),
+      lector.loadAsync(`${base}modelos/casco-malla.glb`).then((m) => { partes[2] = 1; suma(); return m; }),
     ]);
     foto.colorSpace = THREE.SRGBColorSpace;
     foto.anisotropy = 4;
@@ -246,11 +313,35 @@ export class Escena {
       if (m.userData.local) m.userData.local.value.copy(o.matrixWorld);
     });
     this.casco.add(gltf.scene);
+    this.armarMalla(lineas.scene);
     this.listo = true;
     this.medir();
     // Compila y sube todo antes de apagar las luces, para que la entrada no se trabe.
     this.dibujarCasco();
+    this.dibujarMalla();
     avance(1);
+  }
+
+  /** Convierte los triángulos de la malla en líneas, cada arista una sola vez. */
+  private armarMalla(origen: THREE.Object3D) {
+    origen.updateMatrixWorld(true);
+    origen.traverse((o) => {
+      if (!(o instanceof THREE.Mesh)) return;
+      const g = o.geometry as THREE.BufferGeometry, ix = g.index!, n = g.attributes.position.count;
+      const vistas = new Set<number>(), aristas: number[] = [];
+      for (let i = 0; i < ix.count; i += 3) {
+        for (let e = 0; e < 3; e++) {
+          const a = ix.getX(i + e), b = ix.getX(i + ((e + 1) % 3)), clave = Math.min(a, b) * n + Math.max(a, b);
+          if (!vistas.has(clave)) { vistas.add(clave); aristas.push(a, b); }
+        }
+      }
+      const l = new THREE.BufferGeometry();
+      l.setAttribute('position', g.attributes.position); l.setAttribute('normal', g.attributes.normal); l.setIndex(aristas);
+      const lineas = new THREE.LineSegments(l, this.mMalla);
+      lineas.applyMatrix4(o.matrixWorld); lineas.frustumCulled = false;
+      this.mMalla.uniforms.uLocal.value.copy(o.matrixWorld);
+      this.malla.add(lineas);
+    });
   }
 
   private fijarPintura(p: Pintura) {
@@ -288,7 +379,8 @@ export class Escena {
 
   mover(x: number, y: number) {
     const p = this.puntero;
-    if (!p.dentro) { p.ax = x; p.ay = y; }
+    // Al volver a moverse, el trazo empieza donde está el cursor y no donde quedó el anterior.
+    if (!p.dentro || this.tiempo - p.ultimo > .25) { p.ax = x; p.ay = y; this.trazo = null; }
     p.x = x; p.y = y; p.dentro = true; p.ultimo = this.tiempo;
     p.nx = (x / this.ancho) * 2 - 1; p.ny = (y / this.alto) * 2 - 1;
   }
@@ -300,7 +392,7 @@ export class Escena {
   medir() {
     const w = this.lienzo.clientWidth || innerWidth, h = this.lienzo.clientHeight || innerHeight;
     this.ancho = w; this.alto = h;
-    const dpr = Math.min(devicePixelRatio, this.op.tactil ? 2 : 1.75);
+    const dpr = Math.min(devicePixelRatio, this.op.tactil ? 2 : 1.75) * this.calidad;
     this.renderer.setPixelRatio(dpr);
     this.renderer.setSize(w, h, false);
     const u = this.mFinal.uniforms, vertical = w < h * .95;
@@ -321,12 +413,13 @@ export class Escena {
     u.uCuadro.value.set(tx - this.lado / 2, ty - this.lado / 2, this.lado, this.lado);
     const px = Math.round(Math.min(this.lado * dpr, this.op.tactil ? 1100 : 1500));
     if (this.rtCasco.width !== px) this.rtCasco.setSize(px, px);
+    if (!taller && this.rtMalla.width !== px) this.rtMalla.setSize(px, px);
 
-    const rw = Math.ceil(w / 5), rh = Math.ceil(h / 5);
+    const rw = Math.ceil(w / 3), rh = Math.ceil(h / 3);
     if (this.rastros[0].width !== rw || this.rastros[0].height !== rh) this.rastros.forEach((r) => r.setSize(rw, rh));
     this.mRastro.uniforms.uRes.value.set(w, h);
     this.mRastro.uniforms.uPaso.value.set(1.6 / rw, 1.6 / rh);
-    this.mRastro.uniforms.uRadio.value = FOTO.altoCasco * e * .45;
+    this.altoPx = FOTO.altoCasco * e; this.pincel = this.altoPx * .25;
   }
 
   private pasada(m: THREE.ShaderMaterial, destino: THREE.WebGLRenderTarget | null) {
@@ -343,36 +436,96 @@ export class Escena {
     this.renderer.render(this.escena3d, this.camara);
   }
 
+  /** Si el equipo no llega a 40 cuadros por segundo, baja la resolución por pasos. */
+  private cuidarRitmo(dt: number) {
+    if (dt > .2 || this.calidad < .55) return;
+    const r = this.ritmo;
+    r.suma += dt;
+    if (++r.n < 70) return;
+    if (r.suma / r.n > 1 / 40) { this.calidad *= .75; this.medir(); }
+    r.suma = r.n = 0;
+  }
+
+  private dibujarMalla() {
+    this.malla.rotation.copy(this.casco.rotation);
+    this.renderer.setRenderTarget(this.rtMalla);
+    this.renderer.setClearColor(0x000000, 0);
+    this.renderer.clear();
+    this.renderer.render(this.escenaMalla, this.camara);
+  }
+
+  /** Trazos por su cuenta: ráfagas que cruzan la cara a alturas distintas, con una pausa entre ellas. */
+  private trazar(dt: number): { x: number; y: number; fuerza: number; radio: number; nuevo: boolean } | null {
+    let nuevo = false;
+    if (!this.trazo) {
+      this.descanso -= dt;
+      if (this.descanso > 0) return null;
+      const { x: cx, y: cy } = this.cabeza, H = this.altoPx, lado = this.deIda;
+      const lejos = Math.min(this.ancho * .5 + H * .2, H * entre(.85, 1.25));
+      const y0 = cy + H * (BANDAS[this.banda] + entre(-.06, .06));
+      this.banda = (this.banda + 1 + Math.floor(Math.random() * 2)) % BANDAS.length;
+      if (Math.random() < .2) {
+        // De vez en cuando, una pasada en diagonal de arriba abajo.
+        this.trazo = { t: 0, dura: entre(.5, .65), x: [cx + lado * H * entre(.25, .6), cx + entre(-.2, .2) * H, cx - lado * H * entre(.3, .7)], y: [cy - H * .85, cy, cy + H * .7], radio: H * entre(.17, .23) };
+      } else {
+        this.trazo = { t: 0, dura: entre(.45, .65), x: [cx + lado * lejos, cx, cx - lado * lejos], y: [y0 + H * entre(-.16, .16), y0 + H * entre(-.1, .1), y0 + H * entre(-.16, .16)], radio: H * entre(.16, .23) };
+      }
+      this.deIda = Math.random() < .8 ? -lado : lado;
+      nuevo = true;
+    }
+    const z = this.trazo;
+    z.t = Math.min(1, z.t + dt / z.dura);
+    const k = z.t * z.t * (3 - 2 * z.t) * .55 + z.t * .45, m = 1 - k;
+    const punto = (c: [number, number, number]) => m * m * c[0] + 2 * m * k * (2 * c[1] - (c[0] + c[2]) / 2) + k * k * c[2];
+    const r = { x: punto(z.x), y: punto(z.y), fuerza: .55 + .45 * Math.sin(Math.PI * z.t), radio: z.radio, nuevo };
+    if (z.t >= 1) {
+      this.trazo = null;
+      if (--this.rafaga > 0) this.descanso = entre(.08, .32);
+      else { this.rafaga = 2 + Math.floor(Math.random() * 3); this.descanso = entre(1, 1.9); }
+    }
+    return r;
+  }
+
   cuadro(dtReal: number) {
     if (!this.listo || this.modo === 'nada') return;
+    this.cuidarRitmo(dtReal);
     const dt = Math.min(dtReal, .05), g = this.giro, p = this.puntero, u = this.mFinal.uniforms;
     this.tiempo += dt;
     const hacia = (a: number, b: number, k: number) => a + (b - a) * (1 - Math.exp(-dt * k));
 
     if (this.modo === 'portada') {
-      // Sin cursor (celular): un recorrido propio muestra el efecto.
-      const solo = this.op.tactil && !this.op.reducido && this.tiempo - p.ultimo > 2.2;
-      let { x, y } = p, activo = p.dentro && this.forzar.v < .95;
-      if (solo) {
-        const t = this.tiempo * .75, r = this.lado * .3;
-        x = this.cabeza.x + Math.sin(t) * r; y = this.cabeza.y + Math.sin(t * 1.63 + .6) * r * .85;
-        activo = Math.sin(this.tiempo * .42) > -.25;
-        if (!p.dentro) { p.ax = p.ax || x; p.ay = p.ay || y; }
+      // El trazo avanza a paso parejo aunque la pantalla vaya a 60 o a 240 Hz.
+      this.pendiente += dt;
+      if (this.pendiente >= 1 / 75) {
+        const paso = this.pendiente, ur = this.mRastro.uniforms;
+        this.pendiente = 0;
+        let fuerza = 0, radio = this.pincel, { x, y } = p;
+        const quieto = this.tiempo - p.ultimo;
+        if (this.forzar.v < .5) {
+          if (p.dentro && quieto < .07) {
+            fuerza = .62 + .38 * Math.min(1, Math.hypot(x - p.ax, y - p.ay) / paso / 700);
+          } else if (!this.op.reducido && quieto > 1.3) {
+            const z = this.trazar(paso);
+            if (z) { ({ x, y, fuerza, radio } = z); if (z.nuevo) { p.ax = x; p.ay = y; } }
+          }
+        }
+        ur.uA.value.set(p.ax, p.ay); ur.uB.value.set(x, y);
+        ur.uRadio.value = radio; ur.uFuerza.value = fuerza; ur.uDt.value = paso; ur.uT.value = this.tiempo;
+        ur.tPrevio.value = this.rastros[0].texture;
+        this.pasada(this.mRastro, this.rastros[1]);
+        this.rastros.reverse();
+        if (fuerza > 0) { p.ax = x; p.ay = y; this.viva = this.tiempo; }
       }
-      const ur = this.mRastro.uniforms;
-      ur.uA.value.set(p.ax, p.ay); ur.uB.value.set(x, y);
-      ur.uFuerza.value = activo ? 1 : 0; ur.uDecae.value = Math.exp(-dt * 1.15);
-      ur.tPrevio.value = this.rastros[0].texture;
-      this.pasada(this.mRastro, this.rastros[1]);
-      this.rastros.reverse();
-      p.ax = x; p.ay = y;
-      this.energia = activo ? 1 : this.energia * Math.exp(-dt * 1.15);
 
       u.uPar.value.x = hacia(u.uPar.value.x, this.op.tactil ? 0 : p.nx, 4);
       u.uPar.value.y = hacia(u.uPar.value.y, this.op.tactil ? 0 : p.ny, 4);
       const mx = u.uPar.value.x, my = u.uPar.value.y;
       g.yaw = mx * .16; g.pitch = .02 + my * .08; g.roll = 0;
-      if (this.energia > .3 || this.forzar.v > .001) this.dibujarCasco();
+      const solido = this.tiempo - this.viva < 1.2 || this.forzar.v > .001;
+      if (solido) this.dibujarCasco();
+      else this.casco.rotation.set(g.pitch, g.yaw, g.roll, 'YXZ');
+      this.mMalla.uniforms.uFase.value = this.tiempo / 1.15;
+      this.dibujarMalla();
     } else {
       if (!this.arrastrando) { g.arrastre += g.inercia; g.inercia *= Math.exp(-dt * 3.2); }
       const vaiven = this.op.reducido ? 0 : Math.sin(this.tiempo * .5) * .14;

@@ -1,0 +1,30 @@
+# kh04
+
+Página personal de Kelvin He: https://kelvinhe04.github.io/kh04/
+
+El cursor levanta curvas de nivel sobre la foto y descubre el casco en 3D. Más abajo, el casco cambia de pintura con cada proyecto.
+
+Hecha con Vite, TypeScript, Three.js, GSAP y Lenis.
+
+## Uso
+
+```
+npm install
+npm run dev      # servidor local
+npm run build    # revisa tipos y compila en dist/
+npm run deploy   # publica dist/ en la rama gh-pages
+```
+
+## Dónde cambiar cada cosa
+
+- Textos y secciones: `index.html`
+- Colores del casco por proyecto: `src/datos.ts`
+- Efecto y casco 3D: `src/escena.ts`
+- Estilos: `src/estilos.css`
+
+## Licencia del casco
+
+`public/modelos/casco.glb`, `public/fotos/casco-lado.webp` y `public/fotos/casco-atras.webp` son obra derivada de
+[F1 Helmet Austrian GP 2018](https://sketchfab.com/3d-models/f1-helmet-austrian-gp-2018-4c655f55a60a4600a21a90f47edae638)
+de VTX. Se cambiaron los colores, se quitaron los patrocinadores y se añadieron el nombre y el número.
+Se comparten con la misma licencia, [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/deed.es): con crédito y sin uso comercial.

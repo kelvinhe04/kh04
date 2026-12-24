@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>Kelvin He, desarrollador full stack</title>
+  <meta name="description" content="Kelvin He construye aplicaciones web de punta a punta desde Ciudad de Panamá. Proyectos, pasantías y reconocimientos." />
+  <meta name="theme-color" content="#080b11" />
+  <meta property="og:title" content="Kelvin He, desarrollador full stack" />
+  <meta property="og:description" content="Aplicaciones web de punta a punta desde Ciudad de Panamá." />
+  <meta property="og:type" content="website" />
+  <meta property="og:image" content="https://kelvinhe04.github.io/kh04/portada.jpg" />
+  <link rel="icon" href="./icono.svg" type="image/svg+xml" />
+  <link rel="preload" as="image" href="./fotos/piloto.webp" fetchpriority="high" />
+  <script type="module" crossorigin src="./assets/index-DUqEbDfJ.js"></script>
+  <link rel="stylesheet" crossorigin href="./assets/index-DfysLfc7.css">
+</head>
+<body class="cargando">
+  <a class="saltar" href="#contenido">Saltar al contenido</a>
+
+  <div class="salida" id="salida" role="status">
+    <span class="solo-lector">Cargando la página</span>
+    <div class="semaforo" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
+  </div>
+
+  <canvas id="lienzo" aria-hidden="true"></canvas>
+
+  <header class="barra" id="barra">
+    <a class="marca" href="#portada" aria-label="Kelvin He, inicio">KH</a>
+    <nav aria-label="Principal">
+      <a href="#taller">Proyectos</a>
+      <a href="#calendario">Pasantías</a>
+      <a href="#palmares">Palmarés</a>
+      <a class="barra-contacto" href="#contacto">Contacto</a>
+    </nav>
+  </header>
+
+  <main id="contenido">
+    <section class="portada" id="portada">
+      <img class="respaldo" src="./fotos/piloto.webp" width="1122" height="1402" alt="Kelvin He con un traje de piloto celeste, negro y blanco" />
+      <div class="portada-lados">
+        <p class="portada-que">Desarrollador full stack. Construyo aplicaciones web de punta a punta desde Ciudad de Panamá.</p>
+        <div class="portada-casco">
+          <button class="boton" id="casco" type="button" aria-pressed="false">Ponerme el casco</button>
+          <p class="solo-raton">O pasa el cursor por mi cara.</p>
+        </div>
+      </div>
+      <h1>Kelvin He</h1>
+    </section>
+
+    <section class="manifiesto panel-blanco" id="manifiesto" aria-label="Sobre mí">
+      <p class="grande" id="frase">Estudio Desarrollo y Gestión de Software en la Universidad Tecnológica de Panamá. Me gusta resolver problemas en equipo, aprender la tecnología que haga falta y llevar cada proyecto hasta la meta.</p>
+    </section>
+
+    <section class="dias" id="dias">
+      <div class="dias-fijo">
+        <h2>Días de carrera</h2>
+        <ul class="pista-fotos" id="fotos">
+          <li class="alta"><figure><img loading="lazy" src="./fotos/iestec.webp" width="720" height="960" alt="Kelvin He de traje frente al cartel del congreso IESTEC 2026" /><figcaption>X Congreso IESTEC, octubre de 2026</figcaption></figure></li>
+          <li class="ancha"><figure><img loading="lazy" src="./fotos/jic-premiacion.webp" width="720" height="468" alt="Kelvin He y su equipo reciben el certificado de la Jornada de Iniciación Científica" /><figcaption>Con el equipo en la Jornada de Iniciación Científica</figcaption></figure></li>
+          <li class="media"><figure><img loading="lazy" src="./fotos/honor-merito-2026.webp" width="480" height="640" alt="Kelvin He con su certificado del Capítulo de Honor 2026" /><figcaption>Capítulo de Honor 2026</figcaption></figure></li>
+          <li class="alta"><figure><img loading="lazy" src="./fotos/devfest.webp" width="720" height="960" alt="Kelvin He junto al cartel de DevFest Panamá" /><figcaption>DevFest Panamá</figcaption></figure></li>
+          <li class="media"><figure><img loading="lazy" src="./fotos/junior-dev-pin.webp" width="720" height="845" alt="Pin metálico de Desarrollador Junior de la UTP" /><figcaption>Pin de Desarrollador Junior, UTP</figcaption></figure></li>
+          <li class="alta"><figure><img loading="lazy" src="./fotos/copa-airlines.webp" width="720" height="960" alt="Kelvin He en las oficinas de Copa Airlines" /><figcaption>En las oficinas de Copa Airlines</figcaption></figure></li>
+          <li class="media"><figure><img loading="lazy" src="./fotos/jic-banner.webp" width="480" height="640" alt="Kelvin He junto al cartel de la Jornada de Iniciación Científica" /><figcaption>Jornada de Iniciación Científica</figcaption></figure></li>
+          <li class="alta"><figure><img loading="lazy" src="./fotos/honor-merito-2025.webp" width="720" height="960" alt="Kelvin He sonríe con su certificado del Capítulo de Honor 2025" /><figcaption>Capítulo de Honor 2025</figcaption></figure></li>
+        </ul>
+      </div>
+    </section>
+
+    <section class="taller" id="taller" aria-label="El casco y los proyectos">
+      <article class="paso" data-paso="0">
+        <div>
+          <h2>Un casco, siete pinturas</h2>
+          <p>El celeste es el de mi portafolio y el 04 sale de mi usuario, kelvinhe04. Las curvas de la corona son de nivel, como las del terreno que analiza RiskTrail.</p>
+          <p>Sigue bajando: cada proyecto lo pinta con sus colores. También puedes arrastrarlo para girarlo.</p>
+        </div>
+      </article>
+      <article class="paso" data-paso="1">
+        <div>
+          <h3>RiskTrail</h3>
+          <p>Calcula qué tan riesgosa es una ruta de senderismo con el terreno, el esfuerzo físico y el clima en tiempo real, y busca el camino más seguro.</p>
+          <p class="detalle">Trabajé en el backend, en equipo con Irvin Benitez y Roy Barrera. Finalista nacional de la JIC 2026.</p>
+          <p class="enlaces"><a class="boton" href="https://kelvin-he.netlify.app/#projects">Ver en mi portafolio</a></p>
+        </div>
+      </article>
+      <article class="paso" data-paso="2">
+        <div>
+          <h3>Healthora</h3>
+          <p>Tienda de farmacia y salud con 200 productos, pagos con Stripe y un panel de administración con métricas en tiempo real.</p>
+          <p class="detalle">Autenticación con Clerk y datos en MongoDB.</p>
+          <p class="enlaces"><a class="boton" href="https://healthora-shop.vercel.app/">Abrir Healthora</a><a href="https://github.com/kelvinhe04/healthora">Ver código</a></p>
+        </div>
+      </article>
+      <article class="paso" data-paso="3">
+        <div>
+          <h3>Checkers</h3>
+          <p>Damas en línea contra una IA propia con tres niveles de dificultad. El tablero se sincroniza al instante y el servidor valida cada jugada.</p>
+          <p class="detalle">Minimax con poda alfa-beta y WebSockets.</p>
+          <p class="enlaces"><a class="boton" href="https://github.com/kelvinhe04/Checkers">Ver código</a></p>
+        </div>
+      </article>
+      <article class="paso" data-paso="4">
+        <div>
+          <h3>Pokémon Battle Rooms</h3>
+          <p>Combates uno contra uno en tiempo real. Creas una sala, compartes el código y el servidor resuelve cada turno.</p>
+          <p class="detalle">WebSockets, PokéAPI, MongoDB, Clerk y Stripe.</p>
+          <p class="enlaces"><a class="boton" href="https://pokemon-battle-rooms-frontend.onrender.com/">Abrir el juego</a><a href="https://github.com/kelvinhe04/pokemon-battle-rooms">Ver código</a></p>
+        </div>
+      </article>
+      <article class="paso" data-paso="5">
+        <div>
+          <h3>PollClass</h3>
+          <p>Encuestas en vivo para el aula. El profesor pregunta, los estudiantes votan desde el celular con un código de seis caracteres y los resultados aparecen en segundos.</p>
+          <p class="enlaces"><a class="boton" href="https://pollclass.vercel.app/">Abrir PollClass</a><a href="https://github.com/kelvinhe04/pollclass">Ver código</a></p>
+        </div>
+      </article>
+      <article class="paso" data-paso="6">
+        <div>
+          <h3>IntelliDocs</h3>
+          <p>Conversa con tus documentos, búscalos por significado y compáralos entre sí, sean PDF o imágenes.</p>
+          <p class="detalle">Hecho con Gemini 2.5 Flash.</p>
+          <p class="enlaces"><a class="boton" href="https://intellidocs-1.onrender.com/">Abrir IntelliDocs</a><a href="https://github.com/kelvinhe04/IntelliDocs">Ver código</a></p>
+        </div>
+      </article>
+    </section>
+
+    <section class="calendario panel-blanco" id="calendario">
+      <h2>Cuatro pasantías en un año</h2>
+      <ol>
+        <li><time datetime="2025-06">Jun a jul 2025</time><div><h3>Insignia Financial Advisors</h3><p>Inteligencia de negocios</p></div><p>Análisis de datos, reportes en Power BI y Excel, y consultas SQL para proyectos reales.</p></li>
+        <li><time datetime="2025-07">Jul a oct 2025</time><div><h3>DiGITED, UTP</h3><p>Desarrollo web y multimedia</p></div><p>Aplicaciones educativas interactivas con Vue en el frontend y Flask en el backend.</p></li>
+        <li><time datetime="2026-01">Ene a mar 2026</time><div><h3>peqa.ai</h3><p>Desarrollo de software</p></div><p>FinButler AI, una plataforma financiera con agentes de IA. Trabajé con React, FastAPI y Docker.</p></li>
+        <li><time datetime="2026-05">May a jun 2026</time><div><h3>KW Obarrio</h3><p>Desarrollo de software</p></div><p>Un sistema que genera páginas de proyectos inmobiliarios de forma automática, con PHP y JavaScript sin frameworks.</p></li>
+      </ol>
+    </section>
+
+    <section class="mitades" aria-label="Dentro y fuera de la pista">
+      <div class="mitad en-pista">
+        <img loading="lazy" src="./fotos/casco-lado.webp" width="900" height="770" alt="Casco de Kelvin He en celeste, negro y blanco" />
+        <div>
+          <h2>En pista</h2>
+          <dl>
+            <div><dt>Lenguajes</dt><dd>TypeScript, JavaScript, Python, PHP, C#, Java</dd></div>
+            <div><dt>Interfaz</dt><dd>React, Vue, Tailwind, Figma</dd></div>
+            <div><dt>Servidor</dt><dd>Flask, FastAPI, Docker</dd></div>
+            <div><dt>Datos</dt><dd>MySQL, SQL Server, PostgreSQL, MongoDB, Firebase</dd></div>
+          </dl>
+        </div>
+      </div>
+      <div class="mitad fuera-pista">
+        <img loading="lazy" src="./fotos/retrato.webp" width="900" height="1146" alt="Retrato de Kelvin He con traje negro y camisa blanca" />
+        <div>
+          <h2>Fuera de pista</h2>
+          <p>Cuarto año en la UTP, congresos como IESTEC y DevFest, y chino con HSK 4.</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="palmares" id="palmares">
+      <h2>Palmarés</h2>
+      <ul>
+        <li class="principal"><span>Oct 2026</span><div><h3>Finalista nacional, JIC 2026</h3><p>RiskTrail representó a la UTP en la categoría de Ingeniería.</p></div></li>
+        <li><span>Oct 2026</span><div><h3>Capítulo de Honor 2026</h3><p>Certificado de Honor al Mérito de la UTP, por segundo año seguido.</p></div></li>
+        <li><span>Sep 2026</span><div><h3>Junior Developer</h3><p>Título honorífico del Departamento de Programación de la FISC, UTP.</p></div></li>
+        <li><span>Oct 2025</span><div><h3>Capítulo de Honor 2025</h3><p>Certificado de Honor al Mérito de la UTP.</p></div></li>
+        <li><span>Oct 2025</span><div><h3>Oracle AI Foundations</h3><p>Oracle Cloud Infrastructure 2025, certificación Associate.</p></div></li>
+        <li><span>Idiomas</span><div><h3>HSK 4</h3><p>Examen oficial de competencia en chino.</p></div></li>
+      </ul>
+    </section>
+  </main>
+
+  <footer class="contacto" id="contacto">
+    <h2>¿Tienes un proyecto en mente?</h2>
+    <p class="contacto-que">Escríbeme y lo hablamos.</p>
+    <p class="contacto-redes">
+      <a class="boton" href="https://www.linkedin.com/in/kelvin-he-wu/">Escribirme por LinkedIn</a>
+      <a href="https://github.com/kelvinhe04">GitHub</a>
+      <a href="https://www.instagram.com/khelvinw/">Instagram</a>
+      <a href="https://kelvin-he.netlify.app/">Portafolio</a>
+    </p>
+    <img loading="lazy" src="./fotos/casco-atras.webp" width="811" height="787" alt="" />
+    <p class="creditos">Casco basado en el <a href="https://sketchfab.com/3d-models/f1-helmet-austrian-gp-2018-4c655f55a60a4600a21a90f47edae638">modelo de VTX</a>, repintado para esta página y compartido con licencia <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/deed.es">CC BY-NC-SA 4.0</a>.</p>
+  </footer>
+</body>
+</html>

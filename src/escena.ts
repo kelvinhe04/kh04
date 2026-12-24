@@ -67,24 +67,23 @@ const FRAG_RASTRO = /* glsl */ `
 `;
 
 /* Malla blanca del casco: un frente baja dibujándola y lo de arriba se va borrando.
-   r: mitad delantera, g: mitad trasera, que luego queda tapada por la cabeza y el cuello. */
+   Solo existe la cara que mira a la cámara: de la parte de atrás no se dibuja nada. */
 const VERT_MALLA = /* glsl */ `
-  uniform mat4 uLocal; varying float vS, vCara, vFondo;
+  varying float vS, vCara;
   void main(){
-    vec4 l = uLocal*vec4(position, 1.); vS = (.6-l.y)/1.2; vFondo = l.z;
-    vCara = normalize(normalMatrix*normal).z;
-    gl_Position = projectionMatrix*modelViewMatrix*vec4(position, 1.);
+    vec4 m = modelViewMatrix*vec4(position, 1.); vS = (.6-position.y)/1.2;
+    vCara = dot(normalize(normalMatrix*normal), normalize(-m.xyz));
+    gl_Position = projectionMatrix*m;
   }
 `;
 const FRAG_MALLA = /* glsl */ `
   precision highp float;
-  uniform float uFase, uQuieta; varying float vS, vCara, vFondo;
+  uniform float uFase, uQuieta, uPeso; varying float vS, vCara;
   void main(){
     float edad = fract(uFase-vS*.75);
     float a = pow(1.-edad, 3.6)+(1.-smoothstep(0., .03, edad))*.5;
-    a = mix(a, .42, uQuieta)*mix(.07, mix(.85, .34, smoothstep(.1, .75, vCara)), smoothstep(-.1, .12, vCara));
-    a = min(a, 1.); float atras = 1.-smoothstep(-.04, .04, vFondo);
-    gl_FragColor = vec4(a*(1.-atras), a*atras, 0., a);
+    a = min(1., mix(a, .42, uQuieta)*uPeso*mix(.44, .26, smoothstep(.1, .75, vCara))*smoothstep(0., .08, vCara));
+    gl_FragColor = vec4(a, 0., 0., a);
   }
 `;
 
@@ -159,7 +158,7 @@ const FRAG = /* glsl */ `
     vec2 c = (p-uCuadro.xy)/uCuadro.zw; vec4 casco = vec4(0.); float malla = 0.;
     if (c.x > 0. && c.x < 1. && c.y > 0. && c.y < 1.) {
       casco = texture2D(tCasco, vec2(c.x, 1.-c.y));
-      if (uTaller < .5) { vec2 m = texture2D(tMalla, vec2(c.x, 1.-c.y)).rg; malla = m.r+m.g*(1.-cuerpo); }
+      if (uTaller < .5) malla = texture2D(tMalla, vec2(c.x, 1.-c.y)).r;
     }
     /* Líneas blancas: sobre la piel, que es clara, van más llenas para que se sigan leyendo. */
     float luz = smoothstep(.03, .3, dot(col, vec3(.2126, .7152, .0722)));
@@ -183,6 +182,7 @@ export class Escena {
   private escenaMalla = new THREE.Scene();
   private malla = new THREE.Group();
   private mMalla: THREE.ShaderMaterial;
+  private mContorno: THREE.ShaderMaterial;
   private rastros: [THREE.WebGLRenderTarget, THREE.WebGLRenderTarget];
   private mRastro: THREE.ShaderMaterial;
   private mFinal: THREE.ShaderMaterial;
@@ -221,8 +221,10 @@ export class Escena {
     this.mMalla = new THREE.ShaderMaterial({
       vertexShader: VERT_MALLA, fragmentShader: FRAG_MALLA, transparent: true, depthTest: false, depthWrite: false,
       blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor,
-      uniforms: { uLocal: { value: new THREE.Matrix4() }, uFase: { value: 0 }, uQuieta: { value: op.reducido ? 1 : 0 } },
+      uniforms: { uFase: { value: 0 }, uQuieta: { value: op.reducido ? 1 : 0 }, uPeso: { value: 1 } },
     });
+    this.mContorno = this.mMalla.clone();
+    this.mContorno.uniforms = { ...this.mMalla.uniforms, uPeso: { value: 1.7 } };
     this.escenaMalla.add(this.malla);
     const rt = () => new THREE.WebGLRenderTarget(16, 16, { ...half, depthBuffer: false });
     this.rastros = [rt(), rt()];
@@ -337,24 +339,28 @@ export class Escena {
     avance(1);
   }
 
-  /** Convierte los triángulos de la malla en líneas, cada arista una sola vez. */
+  /** Prepara las líneas: la rejilla llega en triángulos y usa cada arista una sola vez; los contornos ya son líneas. */
   private armarMalla(origen: THREE.Object3D) {
     origen.updateMatrixWorld(true);
     origen.traverse((o) => {
-      if (!(o instanceof THREE.Mesh)) return;
-      const g = o.geometry as THREE.BufferGeometry, ix = g.index!, n = g.attributes.position.count;
+      const rejilla = o instanceof THREE.Mesh;
+      if (!rejilla && !(o instanceof THREE.LineSegments)) return;
+      const g = o.geometry as THREE.BufferGeometry, ix = g.index!, n = g.attributes.position.count, p = new THREE.Vector3();
+      // El archivo guarda las posiciones comprimidas; aquí pasan a las medidas reales del casco.
+      const lugar = new Float32Array(n * 3);
+      for (let i = 0; i < n; i++) p.fromBufferAttribute(g.attributes.position, i).applyMatrix4(o.matrixWorld).toArray(lugar, i * 3);
       const vistas = new Set<number>(), aristas: number[] = [];
-      for (let i = 0; i < ix.count; i += 3) {
+      if (!rejilla) for (let i = 0; i < ix.count; i++) aristas.push(ix.getX(i));
+      else for (let i = 0; i < ix.count; i += 3) {
         for (let e = 0; e < 3; e++) {
           const a = ix.getX(i + e), b = ix.getX(i + ((e + 1) % 3)), clave = Math.min(a, b) * n + Math.max(a, b);
           if (!vistas.has(clave)) { vistas.add(clave); aristas.push(a, b); }
         }
       }
       const l = new THREE.BufferGeometry();
-      l.setAttribute('position', g.attributes.position); l.setAttribute('normal', g.attributes.normal); l.setIndex(aristas);
-      const lineas = new THREE.LineSegments(l, this.mMalla);
-      lineas.applyMatrix4(o.matrixWorld); lineas.frustumCulled = false;
-      this.mMalla.uniforms.uLocal.value.copy(o.matrixWorld);
+      l.setAttribute('position', new THREE.BufferAttribute(lugar, 3)); l.setAttribute('normal', g.attributes.normal); l.setIndex(aristas);
+      const lineas = new THREE.LineSegments(l, rejilla ? this.mMalla : this.mContorno);
+      lineas.frustumCulled = false;
       this.malla.add(lineas);
     });
   }
@@ -431,7 +437,9 @@ export class Escena {
     u.uCuadro.value.set(tx - this.lado / 2, ty - this.lado / 2, this.lado, this.lado);
     const px = Math.round(Math.min(this.lado * dpr, this.op.tactil ? 1100 : 1500));
     if (this.rtCasco.width !== px) this.rtCasco.setSize(px, px);
-    if (!taller && this.rtMalla.width !== px) this.rtMalla.setSize(px, px);
+    // La malla se dibuja más grande que en pantalla para que sus líneas salgan más finas que un píxel.
+    const pm = Math.round(Math.min(this.lado * dpr * 1.6, this.op.tactil ? 1500 : 2048));
+    if (!taller && this.rtMalla.width !== pm) this.rtMalla.setSize(pm, pm);
 
     const rw = Math.ceil(w / 3), rh = Math.ceil(h / 3);
     if (this.rastros[0].width !== rw || this.rastros[0].height !== rh) this.rastros.forEach((r) => r.setSize(rw, rh));

@@ -6,6 +6,7 @@ import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import Lenis from 'lenis';
 import { esClaro, tramosClaros } from './claros';
 import { iniciarCursor } from './cursor';
+import { iniciarDias } from './dias';
 import { iniciarEntrada } from './entrada';
 import { Escena } from './escena';
 import { iniciarRiel } from './riel';
@@ -151,16 +152,7 @@ if (!reducido) {
 }
 
 /* ---------- galería horizontal ---------- */
-const galeria = $<HTMLElement>('#dias'), tira = $<HTMLElement>('#fotos');
-gsap.matchMedia().add('(min-width: 900px) and (hover: hover) and (prefers-reduced-motion: no-preference)', () => {
-  const largo = () => Math.max(0, tira.scrollWidth - innerWidth);
-  galeria.classList.add('fija');
-  const t = gsap.to(tira, {
-    x: () => -largo(), ease: 'none',
-    scrollTrigger: { trigger: galeria, start: 'top top', end: () => `+=${largo()}`, pin: '.dias-fijo', scrub: true, invalidateOnRefresh: true },
-  });
-  return () => { t.kill(); galeria.classList.remove('fija'); gsap.set(tira, { clearProps: 'transform' }); };
-});
+iniciarDias($<HTMLElement>('#dias'), $<HTMLElement>('#fotos'));
 
 void arrancar();
 revisarBarra();

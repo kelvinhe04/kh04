@@ -83,17 +83,35 @@ main, footer { position: relative; z-index: 1; }
 
 /* ---------- galería ---------- */
 .dias { background: var(--negro); }
-.dias-fijo { display: flex; flex-direction: column; justify-content: center; gap: clamp(1.5rem, 4vh, 3rem); padding: 6rem 0; overflow: clip; }
-.dias h2 { padding-inline: var(--lado); }
-.pista-fotos { display: flex; align-items: flex-end; gap: clamp(1rem, 2.4vw, 2.5rem); padding-inline: var(--lado); overflow-x: auto; scroll-snap-type: x proximity; scroll-padding-inline: var(--lado); scrollbar-width: thin; scrollbar-color: #2a3545 transparent; }
-.pista-fotos li { flex: none; scroll-snap-align: start; }
-.pista-fotos img { width: auto; height: var(--h); object-fit: cover; }
-.alta { --h: min(56svh, 30rem); }
-.media { --h: min(43svh, 23rem); }
-.ancha { --h: min(47svh, 25rem); }
-.pista-fotos figcaption { padding: .8rem 0 1.2rem; color: var(--gris); font-size: 1rem; line-height: 1.35; }
-.fija .dias-fijo { height: 100svh; padding: 5rem 0 2rem; }
-.fija .pista-fotos { overflow: visible; width: max-content; will-change: transform; }
+.dias-fijo { padding: 6rem 0 5rem; overflow: clip; }
+.dias h2 { padding-inline: var(--lado); margin-bottom: clamp(1.75rem, 5vh, 3rem); }
+.pista-fotos { display: flex; align-items: flex-end; gap: 1.25rem; padding: .3rem var(--lado) 1rem; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: thin; scrollbar-color: #2a3545 transparent; }
+.pista-fotos li { flex: none; scroll-snap-align: center; }
+.pista-fotos figure { position: relative; height: var(--h); aspect-ratio: var(--forma); }
+.alta { --h: clamp(18rem, 64svh, min(104vw, 39rem)); --forma: 3 / 4; }
+.media { --h: clamp(17rem, 56svh, min(96vw, 34rem)); --forma: 3 / 4; }
+.pin { --h: clamp(18rem, 56svh, min(96vw, 34rem)); --forma: 5 / 6; }
+.ancha { --h: clamp(15rem, 54svh, min(74vw, 33rem)); --forma: 6 / 5; }
+.foto { position: absolute; inset: 9px; border-radius: 17px; overflow: hidden; }
+.foto img { width: 100%; height: 100%; object-fit: cover; filter: grayscale(1) brightness(.62) contrast(1.08); transition: filter .7s ease; }
+figure.viva .foto img, .pista-fotos figure:hover .foto img { filter: none; }
+.pista-fotos svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; fill: none; stroke-width: 1.5; }
+.marco-base { stroke: rgb(234 240 247 / .24); }
+.marco-vuelta { stroke: var(--celeste); stroke-width: 2.5; stroke-linecap: round; stroke-dasharray: 1 1.1; stroke-dashoffset: 1.02; transition: stroke-dashoffset 1.3s cubic-bezier(.6, 0, .2, 1); }
+figure.viva .marco-vuelta, .pista-fotos figure:hover .marco-vuelta { stroke-dashoffset: 0; }
+.pista-fotos figcaption { position: absolute; right: 0; bottom: 0; display: grid; gap: .3rem; max-width: 74%; padding: .85rem .35rem .1rem .7rem; font-family: var(--titulo); text-wrap: balance; }
+.pista-fotos strong { font-size: clamp(.95rem, min(2.5svh, 4.6vw), 1.5rem); font-weight: 850; font-stretch: 128%; line-height: 1; letter-spacing: -.01em; }
+.pista-fotos span { color: var(--celeste); font-size: clamp(.85rem, 1.7svh, 1rem); font-weight: 650; font-stretch: 112%; line-height: 1.15; }
+
+.fija .dias-fijo { height: 100svh; padding: 0; }
+.fija .dias-tira { display: flex; align-items: center; height: 100%; width: max-content; will-change: transform; }
+.fija h2 { width: min-content; margin: 0; padding-right: clamp(3rem, 7vw, 8rem); font-size: clamp(3.4rem, 8vw, 8.4rem); }
+.fija .pista-fotos { height: 100%; align-items: center; gap: clamp(2.5rem, 5vw, 5.5rem); overflow: visible; padding: 0 clamp(6rem, 16vw, 18rem) 0 0; }
+.fija li:nth-child(odd) { margin-top: -13svh; }
+.fija li:nth-child(even) { margin-top: 15svh; }
+.fija .ancha { --forma: 7 / 5; }
+.fija .alta { --h: min(68svh, 46rem); }
+.fija .pin { --h: min(52svh, 34rem); }
 
 /* ---------- taller ---------- */
 .taller { --acento: var(--celeste); padding-inline: var(--lado); cursor: grab; touch-action: pan-y; }
@@ -188,6 +206,7 @@ main, footer { position: relative; z-index: 1; }
 
 .solo-raton { display: none; }
 @media (hover: hover) { .solo-raton { display: block; } }
+@media (hover: none) { .pista-fotos { scrollbar-width: none; } }
 
 @media (max-width: 899px) {
   .barra nav a:not(.barra-contacto) { display: none; }
@@ -209,5 +228,6 @@ main, footer { position: relative; z-index: 1; }
   .palmares li { grid-template-columns: 1fr; }
 }
 @media (prefers-reduced-motion: reduce) {
+  .pista-fotos .foto img { filter: none; }
   *, *::before, *::after { transition-duration: .01ms !important; }
 }

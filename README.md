@@ -19,12 +19,14 @@ npm run deploy   # publica dist/ en la rama gh-pages
 
 - Textos y secciones: `index.html`
 - Colores del casco por proyecto: `src/datos.ts`
-- Efecto y casco 3D: `src/escena.ts`
+- Efecto, líneas del fondo y casco 3D: `src/escena.ts`
+- Cursor: `src/cursor.ts`
+- Barra de scroll: `src/riel.ts`
 - Estilos: `src/estilos.css`
 
 ## Licencia del casco
 
-`public/modelos/casco.glb`, `public/modelos/casco-malla.glb`, `public/fotos/casco-lado.webp` y `public/fotos/casco-atras.webp` son obra derivada de
+`public/modelos/casco.glb`, `public/modelos/casco-malla.glb`, `public/fotos/casco-lado.webp`, `public/fotos/casco-atras.webp` y `public/fotos/casco-giros.webp` son obra derivada de
 [F1 Helmet Austrian GP 2018](https://sketchfab.com/3d-models/f1-helmet-austrian-gp-2018-4c655f55a60a4600a21a90f47edae638)
 de VTX. Se cambiaron los colores, se quitaron los patrocinadores y se añadieron el nombre y el número.
 Se comparten con la misma licencia, [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/deed.es): con crédito y sin uso comercial.

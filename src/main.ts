@@ -4,7 +4,10 @@ import './estilos.css';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import Lenis from 'lenis';
+import { esClaro, tramosClaros } from './claros';
+import { iniciarCursor } from './cursor';
 import { Escena } from './escena';
+import { iniciarRiel } from './riel';
 import { PINTURAS } from './datos';
 
 gsap.registerPlugin(ScrollTrigger);
@@ -26,6 +29,14 @@ if (!reducido) {
   gsap.ticker.add((t) => lenis!.raf(t * 1000));
   gsap.ticker.lagSmoothing(0);
 }
+
+/* ---------- cursor y barra de scroll propios ---------- */
+iniciarCursor(reducido);
+const riel = iniciarRiel((y, inmediato) => {
+  if (lenis) lenis.scrollTo(y, { immediate: inmediato });
+  else scrollTo({ top: y, behavior: 'instant' });
+});
+ScrollTrigger.addEventListener('refresh', riel.medir);
 
 /* ---------- escena 3D ---------- */
 let escena: Escena | null = null;
@@ -116,22 +127,10 @@ function montarEscena(e: Escena) {
 const barra = $<HTMLElement>('#barra');
 // Las secciones claras tienen bordes inclinados: cada enlace mira qué hay justo debajo de él.
 const enlacesBarra = [...document.querySelectorAll<HTMLElement>('.barra a')];
-const claros = [
-  { el: $<HTMLElement>('#manifiesto'), arriba: (x: number) => 1 - x, abajo: () => 0 },
-  { el: $<HTMLElement>('#calendario'), arriba: (x: number) => x, abajo: (x: number) => 1 - x },
-  { el: $<HTMLElement>('.en-pista'), arriba: () => 0, abajo: () => 0 },
-  { el: $<HTMLElement>('#contacto'), arriba: (x: number) => 1 - x, abajo: () => 0 },
-];
 const revisarBarra = () => {
-  const corte = Math.min(112, Math.max(32, innerWidth * .07));
-  const cajas = claros.map((c) => ({ ...c, r: c.el.getBoundingClientRect() }));
   for (const a of enlacesBarra) {
     const q = a.getBoundingClientRect();
-    const x = q.left + q.width / 2, y = q.top + q.height / 2;
-    a.classList.toggle('sobre-claro', cajas.some(({ r, arriba, abajo }) => {
-      const u = (x - r.left) / r.width;
-      return u >= 0 && u <= 1 && y > r.top + arriba(u) * corte && y < r.bottom - abajo(u) * corte;
-    }));
+    a.classList.toggle('sobre-claro', esClaro(tramosClaros(q.left + q.width / 2), q.top + q.height / 2));
   }
 };
 // Se esconde al bajar para no tapar el texto y vuelve al subir.
